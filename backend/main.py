@@ -1,4 +1,4 @@
-
+from metrics import MetricsMiddleware, metrics_endpoint
 from contextlib import asynccontextmanager
 from fastapi import (
     FastAPI, Depends, HTTPException, Header
@@ -127,7 +127,14 @@ def generate(
         )
 
     return {"job_id": job_id, "status": "queued"}
+app.add_middleware(MetricsMiddleware)
 
+app.add_api_route(
+    "/metrics",
+    metrics_endpoint,
+    methods=["GET"],
+    include_in_schema=False
+)
 
 @app.get("/api/jobs/{job_id}")
 def get_job(

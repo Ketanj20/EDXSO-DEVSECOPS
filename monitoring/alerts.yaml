@@ -1,0 +1,52 @@
+
+groups:
+  - name: edxso-operational-alerts
+    rules:
+
+      - alert: VideoGenerationFailures
+        expr: |
+          clamp_min(
+            delta(edxso_jobs_failed_total_db[2m]),
+            0
+          ) >= 1
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Video generation failures detected"
+          description: "At least one new job failed within two minutes."
+
+      - alert: WorkerDown
+        expr: edxso_worker_up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Celery worker unavailable"
+          description: "No Celery worker has responded for one minute."
+
+      - alert: HighAPIErrorRate
+        expr: |
+          (
+            sum(rate(http_requests_total{
+              route="/api/generate",
+              status=~"5.."
+            }[2m]))
+            /
+            clamp_min(
+              sum(rate(http_requests_total{
+                route="/api/generate"
+              }[2m])),
+              0.001
+            )
+          ) > 0.2
+          and
+          sum(increase(http_requests_total{
+            route="/api/generate"
+          }[2m])) >= 5
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "High video-generation API error rate"
+          description: "Over 20% of generation requests are failing."
