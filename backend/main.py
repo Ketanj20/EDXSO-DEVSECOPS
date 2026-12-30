@@ -1,4 +1,6 @@
 from metrics import MetricsMiddleware, metrics_endpoint
+from security import SecurityHeadersMiddleware
+from rate_limit import check_rate_limit
 from contextlib import asynccontextmanager
 from fastapi import (
     FastAPI, Depends, HTTPException, Header
@@ -47,8 +49,11 @@ def generate(
     ),
     user_id: str = Depends(get_current_user)
 ):
+    
     job_id = None
     existing_job = None
+
+    check_rate_limit(user_id)
 
     try:
         with SessionLocal.begin() as db:
@@ -128,6 +133,7 @@ def generate(
 
     return {"job_id": job_id, "status": "queued"}
 app.add_middleware(MetricsMiddleware)
+app.add_middleware(SecurityHeadersMiddleware)
 
 app.add_api_route(
     "/metrics",

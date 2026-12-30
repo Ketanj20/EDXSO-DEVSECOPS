@@ -100,7 +100,7 @@ def generate_video_task(self, job_id):
         # Controlled failure injection for local testing.
         if (
             os.getenv("SIMULATE_FAILURE") == "true"
-            and attempt == 1
+            
         ):
             raise RuntimeError(
                 "Simulated generation failure"

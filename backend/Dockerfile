@@ -7,7 +7,7 @@ COPY requirements.txt .
 
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY main.py celery_app.py tasks.py database.py models.py auth.py recovery.py ./
+COPY main.py celery_app.py tasks.py database.py models.py auth.py recovery.py metrics.py rate_limit.py security.py ./
 
 RUN useradd --create-home appuser
 
