@@ -1,0 +1,129 @@
+
+name: DevSecOps Security Scanning
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+
+  dependency-scan:
+    name: Python Dependency Scan
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install pip-audit
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pip-audit
+
+      - name: Scan backend dependencies
+        run: |
+          pip-audit \
+            -r backend/requirements.txt \
+            --progress-spinner off \
+            --format json \
+            --output backend-audit.json
+
+      - name: Scan monitoring dependencies
+        run: |
+          pip-audit \
+            -r monitoring/requirements.txt \
+            --progress-spinner off \
+            --format json \
+            --output monitoring-audit.json
+
+      - name: Upload dependency reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-audit-reports
+          path: |
+            backend-audit.json
+            monitoring-audit.json
+          if-no-files-found: warn
+
+  secret-scan:
+    name: Gitleaks Secret Detection
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout full Git history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Scan repository for secrets
+        run: |
+          docker run --rm \
+            -v "${{ github.workspace }}:/repo" \
+            zricethezav/gitleaks:v8.24.3 \
+            git /repo \
+            --redact \
+            --exit-code 1 \
+            --report-format json \
+            --report-path /repo/gitleaks-report.json
+
+      - name: Upload secret scan report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gitleaks-report
+          path: gitleaks-report.json
+          if-no-files-found: warn
+
+  container-scan:
+    name: Docker Image Vulnerability Scan
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build backend image
+        run: |
+          docker build \
+            -t edxso-backend:security \
+            ./backend
+
+      - name: Scan backend image with Trivy
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: edxso-backend:security
+          format: table
+          severity: HIGH,CRITICAL
+          vuln-type: os,library
+          ignore-unfixed: false
+          exit-code: "1"
+
+      - name: Build monitoring image
+        if: always()
+        run: |
+          docker build \
+            -t edxso-monitoring:security \
+            ./monitoring
+
+      - name: Scan monitoring image with Trivy
+        if: always()
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: edxso-monitoring:security
+          format: table
+          severity: HIGH,CRITICAL
+          vuln-type: os,library
+          ignore-unfixed: false
+          exit-code: "1"
