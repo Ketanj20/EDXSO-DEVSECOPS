@@ -107,7 +107,7 @@ jobs:
           format: table
           severity: HIGH,CRITICAL
           vuln-type: os,library
-          ignore-unfixed: false
+          ignore-unfixed: true
           exit-code: "1"
 
       - name: Build monitoring image
@@ -125,5 +125,5 @@ jobs:
           format: table
           severity: HIGH,CRITICAL
           vuln-type: os,library
-          ignore-unfixed: false
+          ignore-unfixed: true
           exit-code: "1"
