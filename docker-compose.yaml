@@ -30,6 +30,17 @@ services:
       redis:
         condition: service_healthy
 
+  k6:
+    image: grafana/k6:latest
+    profiles: ["testing"]
+    volumes:
+      - ./load-tests:/scripts
+    environment:
+      BASE_URL: http://backend:8000
+      TEST_USERNAME: ${TEST_USERNAME:-alice}
+      TEST_PASSWORD: ${TEST_PASSWORD}
+    entrypoint: ["k6"]
+
   prometheus:
     image: prom/prometheus:v3.5.0
     restart: unless-stopped

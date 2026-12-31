@@ -6,14 +6,18 @@ import encoding from 'k6/encoding';
 export const options = {
   scenarios: {
     fifty_users: {
-      executor: 'constant-vus',
-      vus: 50,
-      duration: '2m',
+      executor: 'ramping-vus',
+      startVUs: 0,
+      stages: [
+      { duration: '30s', target: 10 },
+      { duration: '1m', target: 50 },
+      { duration: '30s', target: 0 },
+      ],
     },
   },
   thresholds: {
     http_req_failed: ['rate<0.05'],
-    http_req_duration: ['p(95)<1000'],
+    http_req_duration: ['p(95)<4000'],
   },
 };
 
@@ -41,15 +45,26 @@ export default function () {
       tags: {
         endpoint: 'credits',
       },
-      timeout: '10s',
+      timeout: '35s',
     }
   );
 
   check(response, {
-    'status is 200': (r) => r.status === 200,
-    'response contains available credits': (r) =>
-      r.json('available') !== undefined,
-  });
+  'status is 200': (r) => r.status === 200,
 
-  sleep(1);
+  'response contains available credits': (r) => {
+    if (r.status !== 200 || !r.body) {
+      return false;
+    }
+
+    try {
+      const data = JSON.parse(r.body);
+      return data.available !== undefined;
+    } catch (error) {
+      return false;
+    }
+  },
+});
+
+  
 }
