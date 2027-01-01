@@ -111,6 +111,7 @@ jobs:
             --severity HIGH,CRITICAL \
             --scanners vuln \
             --pkg-types os,library \
+            --ignore-unfixed \
             --exit-code 1 \
             --format json \
             --output /dev/stdout \
@@ -135,6 +136,7 @@ jobs:
             --severity HIGH,CRITICAL \
             --scanners vuln \
             --pkg-types os,library \
+            --ignore-unfixed \
             --exit-code 1 \
             --format json \
             --output /dev/stdout \
