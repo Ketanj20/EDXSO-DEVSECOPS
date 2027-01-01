@@ -1,7 +1,50 @@
 
 # EDXSO DevSecOps & Product Security Assignment
 
-A containerized video generation backend demonstrating asynchronous job processing, credit integrity, failure recovery, monitoring, security controls and automated vulnerability scanning.
+[DevSecOps Security Scanning]
+
+A containerized backend that simulates video generation, built to show asynchronous job processing, credit integrity, failure recovery, monitoring and security automation.
+
+## Highlights
+
+| Problem | How it is addressed |
+|---|---|
+| Long-running requests | Jobs run asynchronously on Celery workers with status tracking |
+| Duplicate submissions | Idempotent job creation |
+| Incorrect billing | Credit reservation and settlement |
+| Worker crashes | Worker failure recovery (prototype) |
+| Unauthorized access | Authentication and object-level authorization |
+| API abuse | Redis-backed rate limiting |
+| Limited visibility | Prometheus metrics, Grafana and operational alerts |
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Client --> API[FastAPI]
+    API --> DB[(PostgreSQL)]
+    API --> Redis[(Redis)]
+    Redis --> Worker[Celery worker]
+    Worker --> DB
+    Prometheus --> API
+    Prometheus --> Exporter[Metrics exporter]
+    Exporter --> DB
+    Grafana --> Prometheus
+```
+
+Details: [Architecture](docs/architecture.md)
+
+## Security Pipeline
+
+GitHub Actions runs on every push and pull request to `main`.
+
+| Check | Tool | Purpose |
+|---|---|---|
+| Dependency scan | pip-audit | Known vulnerabilities in Python packages |
+| Secret detection | Gitleaks | Secrets anywhere in Git history |
+| Image scan | Trivy | HIGH and CRITICAL vulnerabilities in both images |
+
+The image gate uses `--ignore-unfixed`, so it blocks only vulnerabilities that have an available fix. Unfixed vulnerabilities may still be present and should be reviewed periodically. Scan reports are saved as workflow artifacts.
 
 ## Technology Stack
 
@@ -10,32 +53,23 @@ A containerized video generation backend demonstrating asynchronous job processi
 - **Database:** PostgreSQL, SQLAlchemy
 - **Infrastructure:** Docker, Docker Compose
 - **Monitoring:** Prometheus, Grafana
-- **Security:** Redis rate limiting, HTTP authentication, authorization, pip-audit, Gitleaks, Trivy
 - **Load testing:** Grafana k6
 - **CI/CD:** GitHub Actions
 
-## Features
-
-- Asynchronous video generation simulation
-- Job status tracking
-- Idempotent job creation
-- Credit reservation and settlement
-- Worker failure recovery
-- Database-backed job metrics
-- API monitoring and operational alerts
-- Authentication and object-level authorization
-- Rate limiting
-- Automated security scanning
-
 ## Quick Start
 
-1. Clone the repository.
-2. Copy `.env.example` to `.env`.
-3. Configure local test credentials.
-4. Run `docker compose up -d --build`.
-5. Open FastAPI at `http://localhost:8000/docs`.
-6. Open Prometheus at `http://localhost:9090`.
-7. Open Grafana at `http://localhost:3000`.
+```bash
+git clone https://github.com/Ketanj20/EDXSO-DEVSECOPS.git
+cd EDXSO-DEVSECOPS
+cp .env.example .env   # then set local test credentials
+docker compose up -d --build
+```
+
+| Service | URL |
+|---|---|
+| API docs | http://localhost:8000/docs |
+| Prometheus | http://localhost:9090 |
+| Grafana | http://localhost:3000 |
 
 ## API Endpoints
 
@@ -47,27 +81,24 @@ A containerized video generation backend demonstrating asynchronous job processi
 | GET | `/api/credits` | View user credits |
 | GET | `/metrics` | Prometheus metrics |
 
-## Documentation
+## Documentation and Evidence
 
-- [Architecture](docs/architecture.md)
 - [Security Findings](docs/security-findings.md)
 - [Security Triage Runbook](docs/trust.md)
 - [Deployment Runbook](docs/deployment-runbook.md)
 - [Load Test Report](docs/load-test-report.md)
 - [Incident Postmortem](docs/incident-postmortem.md)
 
-## Evidence
+Test results are in `load-tests/results/` and screenshots are in `docs/`.
 
- Test results are stored in  `load-tests/results/` and Screenshots are in /docs.
+## Limitations and Next Steps
 
-## Limitations
-
-The application simulates video generation. It does not produce real videos or provide production object storage.
-
-HTTP Basic authentication is used for the local demo. Production deployment requires HTTPS and a stronger authentication and session-management design.
-
-The worker recovery system is a prototype and should be enhanced with durable dispatch, heartbeats and retry backoff before production use.
+| Current limitation | Next step |
+|---|---|
+| Video generation is simulated | Add a real generation service and object storage |
+| HTTP Basic authentication for the local demo | HTTPS with stronger authentication and session management |
+| Worker recovery is a prototype | Durable dispatch, heartbeats and retry backoff |
 
 ## AI Assistance Disclosure
 
-ChatGPT and CoPilot  assistance was used to help draft implementation examples, documentation and testing procedures. The submitted code, test results and security findings should be independently verified by the user.
+ChatGPT and GitHub Copilot helped draft implementation examples, documentation and testing procedures. Code, test results and security findings should be independently verified.
